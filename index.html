@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Школа RPG — 7–9 Класи (Україна)</title>
+<style>
+  :root {
+    --bg: #1e2229;
+    --panel: rgba(24, 28, 36, 0.94);
+    --border: #3d4659;
+    --accent: #4f8ef7;
+    --accent-hover: #3b7be6;
+    --gold: #f5b942;
+    --danger: #e05252;
+    --success: #46b86b;
+    --text: #eef2f8;
+    --muted: #9aa5b8;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+
+  /* Стартовий екран */
+  #start-screen {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, #2a3140 0%, #151820 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    width: 100%;
+    max-width: 440px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.6);
+  }
+
+  .card h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    text-align: center;
+    color: var(--gold);
+  }
+
+  .card p.sub {
+    margin: 0 0 18px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .field {
+    margin-bottom: 14px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 6px;
+    color: var(--muted);
+  }
+
+  .field input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #13161d;
+    color: var(--text);
+    font-size: 15px;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .field input:focus {
+    border-color: var(--accent);
+  }
+
+  .colors {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .color-dot {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 3px solid transparent;
+    transition: transform 0.15s;
+  }
+
+  .color-dot.active {
+    border-color: #fff;
+    transform: scale(1.12);
+  }
+
+  .btn {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .btn:hover { background: var(--accent-hover); }
+
+  /* HUD Верхній */
+  #hud-top {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 20;
+    gap: 8px;
+  }
+
+  .hud-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    pointer-events: auto;
+    font-size: 13px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+  }
+
+  .floor-badge {
+    font-weight: 700;
+    color: var(--gold);
+    font-size: 14px;
+  }
+
+  .status-sheet {
+    margin-top: 4px;
+    color: #7ee098;
+    font-weight: 600;
+  }
+
+  .hud-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .hud-btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    pointer-events: auto;
+  }
+
+  .hud-btn:hover { border-color: var(--accent); }
+  .hud-btn.admin { border-color: var(--gold); color: var(--gold); }
+
+  /* Підказка дії */
+  #action-hint {
+    position: fixed;
+    bottom: 95px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(18, 22, 30, 0.92);
+    border: 1px solid var(--gold);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    display: none;
+    z-index: 25;
+    white-space: nowrap;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+  }
+
+  /* Чат */
+  #chat-box {
+    position: fixed;
+    bottom: 12px;
+    left: 12px;
+    width: 320px;
+    max-width: calc(100vw - 24px);
+    background: rgba(20, 24, 32, 0.88);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    z-index: 30;
+    overflow: hidden;
+  }
+
+  #chat-messages {
+    height: 120px;
+    overflow-y: auto;
+    padding: 8px;
+    font-size: 12px;
+    line-height: 1.4;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .msg-sys { color: var(--gold); font-style: italic; }
+  .msg-admin { color: #ff7b7b; font-weight: 700; }
+  .msg-bot { color: #9ec5ff; }
+
+  #chat-input-wrap {
+    display: flex;
+    border-top: 1px solid var(--border);
+  }
+
+  #chat-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    padding: 7px 10px;
+    font-size: 12px;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  #chat-send {
+    background: var(--accent);
+    border: none;
+    color: #fff;
+    padding: 0 12px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  #chat-locked-overlay {
+    display: none;
+    background: rgba(224, 82, 82, 0.2);
+    color: #ff9c9c;
+    font-size: 11px;
+    text-align: center;
+    padding: 6px;
+    font-weight: 600;
+    border-top: 1px solid var(--danger);
+  }
+
+  /* Мобільне керування */
+  #mobile-controls {
+    display: none;
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 28;
+  }
+
+  #joystick-zone {
+    position: absolute;
+    bottom: 155px;
+    left: 22px;
+    width: 116px;
+    height: 116px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    border: 2px solid rgba(255, 255, 255, 0.28);
+    pointer-events: auto;
+    touch-action: none;
+  }
+
+  #joystick-knob {
+    position: absolute;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: rgba(79, 142, 247, 0.85);
+    border: 2px solid #fff;
+    left: 33px;
+    top: 33px;
+    pointer-events: none;
+  }
+
+  #mobile-enter-btn {
+    position: absolute;
+    bottom: 165px;
+    right: 24px;
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    background: rgba(245, 185, 66, 0.88);
+    border: 3px solid #fff;
+    color: #161920;
+    font-weight: 800;
+    font-size: 14px;
+    pointer-events: auto;
+    touch-action: manipulation;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+  }
+
+  #mobile-enter-btn:active {
+    transform: scale(0.94);
+  }
+
+  /* Модальні вікна (Тест, Щоденник, Адмінка) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 12, 18, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 60;
+    padding: 14px;
+  }
+
+  .modal-card {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 560px;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+
+  .modal-header h2 {
+    margin: 0;
+    font-size: 18px;
+    color: var(--gold);
+  }
+
+  .timer-pill {
+    background: #2b1d24;
+    border: 1px solid var(--danger);
+    color: #ff8585;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .q-text {
+    font-size: 16px;
+    margin-bottom: 14px;
+    line-height: 1.45;
+  }
+
+  .options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .option-btn {
+    text-align: left;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #171b24;
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+
+  .option-btn:hover {
+    border-color: var(--accent);
+    background: #1f2634;
+  }
+
+  table.diary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+
+  table.diary-table th, table.diary-table td {
+    border: 1px solid var(--border);
+    padding: 7px 9px;
+    text-align: left;
+  }
+
+  table.diary-table th {
+    background: #161a22;
+    color: var(--gold);
+  }
+
+  .badge-grade {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-weight: 700;
+    background: #25334d;
+    color: #8ab8ff;
+  }
+
+  @media (max-width: 768px) {
+    #chat-box { width: 240px; }
+    #chat-messages { height: 85px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ЕКРАН ВХОДУ -->
+<div id="start-screen">
+  <div class="card">
+    <h1>ШКОЛА RPG (7–9 КЛАСИ)</h1>
+    <p class="sub">Українська шкільна програма • 12-бальна система • ПК та Телефон</p>
+    <div class="field">
+      <label for="player-nick">Твій нікнейм у школі:</label>
+      <input type="text" id="player-nick" placeholder="Введи нік (наприклад, Учень_7А)" maxlength="20" value="Учень_7А">
+    </div>
+    <div class="field">
+      <label>Колір форми / рюкзака:</label>
+      <div class="colors" id="color-picker">
+        <div class="color-dot active" data-color="#4f8ef7" style="background:#4f8ef7"></div>
+        <div class="color-dot" data-color="#e05252" style="background:#e05252"></div>
+        <div class="color-dot" data-color="#46b86b" style="background:#46b86b"></div>
+        <div class="color-dot" data-color="#f5b942" style="background:#f5b942"></div>
+        <div class="color-dot" data-color="#a864f5" style="background:#a864f5"></div>
+        <div class="color-dot" data-color="#ec6ead" style="background:#ec6ead"></div>
+      </div>
+    </div>
+    <button class="btn" id="start-btn">Увійти до школи</button>
+  </div>
+</div>
+
+<!-- ІГРОВИЙ CANVAS -->
+<canvas id="gameCanvas"></canvas>
+
+<!-- ВЕРХНІЙ HUD -->
+<div id="hud-top">
+  <div class="hud-box">
+    <div class="floor-badge" id="hud-floor">1 ПОВЕРХ — 7 КЛАСИ</div>
+    <div id="hud-player">Гравець: Учень</div>
+    <div class="status-sheet" id="hud-sheet">Аркуш тесту: немає (підійди до столу вчителя)</div>
+  </div>
+  <div class="hud-actions">
+    <button class="hud-btn" id="btn-diary">Щоденник [Tab]</button>
+    <button class="hud-btn" id="btn-toggle-touch">Керування ПК/Тел</button>
+    <button class="hud-btn admin" id="btn-admin-panel" style="display:none;">Адмінка</button>
+  </div>
+</div>
+
+<!-- ПІДКАЗКА ВЗАЄМОДІЇ -->
+<div id="action-hint">Натисни [Enter]</div>
+
+<!-- ЧАТ -->
+<div id="chat-box">
+  <div id="chat-messages"></div>
+  <div id="chat-locked-overlay">Чат заблоковано під час виконання тесту!</div>
+  <div id="chat-input-wrap">
+    <input type="text" id="chat-input" placeholder="Повідомлення або /help..." maxlength="90">
+    <button id="chat-send">OK</button>
+  </div>
+</div>
+
+<!-- МОБІЛЬНЕ КЕРУВАННЯ -->
+<div id="mobile-controls">
+  <div id="joystick-zone"><div id="joystick-knob"></div></div>
+  <button id="mobile-enter-btn">ENTER</button>
+</div>
+
+<!-- МОДАЛЬНЕ ВІКНО ТЕСТУ -->
+<div class="modal-backdrop" id="test-modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 id="test-title">Тест: Алгебра (7 клас)</h2>
+      <div class="timer-pill" id="test-timer">01:00</div>
+    </div>
+    <div id="test-body">
+      <div class="q-text" id="test-q-text">Питання...</div>
+      <div class="options-list" id="test-options"></div>
+    </div>
+  </div>
+</div>
+
+<!-- МОДАЛЬНЕ ВІКНО ЩОДЕННИКА -->
+<div class="modal-backdrop" id="diary-modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>Шкільний щоденник (12-бальна шкала)</h2>
+      <button class="hud-btn" onclick="closeModal('diary-modal')">Закрити</button>
+    </div>
+    <div id="diary-content"></div>
+  </div>
+</div>
+
+<!-- МОДАЛЬНЕ ВІКНО АДМІН-ПАНЕЛІ -->
+<div class="modal-backdrop" id="admin-modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 id="admin-modal-title">Панель Адміністратора</h2>
+      <button class="hud-btn" onclick="closeModal('admin-modal')">Закрити</button>
+    </div>
+    <p style="font-size:13px; color:var(--muted); margin-top:0;">
+      Команди також працюють прямо в чаті: <b>/help</b>
+    </p>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+      <button class="hud-btn" onclick="adminTeleportFloor(1)">1 Поверх (7 кл)</button>
+      <button class="hud-btn" onclick="adminTeleportFloor(2)">2 Поверх (8 кл)</button>
+      <button class="hud-btn" onclick="adminTeleportFloor(3)">3 Поверх (9 кл)</button>
+    </div>
+    <div class="field">
+      <label>Згенерувати одноразовий код адмінки для іншого гравця:</label>
+      <button class="btn" onclick="generateOneTimeCode()">Створити одноразовий код</button>
+      <div id="generated-code-box" style="margin-top:8px; font-weight:700; color:var(--gold);"></div>
+    </div>
+    <div class="field">
+      <label>Видати одноразову адмінку боту / гравцю в чаті:</label>
+      <div style="display:flex; gap:6px;">
+        <input type="text" id="admin-target-nick" placeholder="Нік гравця">
+        <button class="hud-btn admin" onclick="grantTempAdminByNick()">Видати</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// 1. КОНФІГУРАЦІЯ АДМІНКИ, ПРАВ ТА НАЛАШТУВАНЬ (МОЖНА ЗМІНЮВАТИ В КОДІ)
+// ============================================================================
+const CONFIG = {
+  MAIN_ADMIN_NICK: "Max_xnos",          // Нік головного адміна
+  MAIN_ADMIN_TITLE: "Макс кснос",       // Відображуваний титул головного адміна
+  // Одноразові коди адмінки (можна додавати свої прямо сюди або генерувати в грі)
+  ONE_TIME_ADMIN_CODES: ["SCHOOL2026", "ADMIN777", "KIEV12"],
+  PLAYER_SPEED: 230,
+  BOT_COUNT: 7,
+  STORAGE_KEY: "ua_school_rpg_save_v1"
+};
+
+// ============================================================================
+// 2. БАЗА ШКІЛЬНИХ ПРЕДМЕТІВ ТА ТЕСТІВ ЗА ПРОГРАМОЮ УКРАЇНИ (7, 8, 9 КЛАСИ)
+// ============================================================================
+const SUBJECTS_BY_GRADE = {
+  7: [
+    {
+      id: "alg7", code: "7-А", name: "Алгебра та геометрія", time: 75,
+      questions: [
+        { q: "Розв'яжіть рівняння: 3x - 7 = 14", opts: ["x = 7", "x = 21", "x = 3", "x = -7"], ans: 0 },
+        { q: "Спростіть вираз: (a²)³ · a⁴", opts: ["a⁹", "a¹⁰", "a²⁴", "a¹²"], ans: 1 },
+        { q: "Чому дорівнює сума суміжних кутів?", opts: ["90°", "360°", "180°", "120°"], ans: 2 },
+        { q: "Яка формула відповідає різниці квадратів?", opts: ["(a - b)²", "a² - b² = (a - b)(a + b)", "a² + b²", "(a + b)²"], ans: 1 }
+      ]
+    },
+    {
+      id: "phys7", code: "7-Б", name: "Фізика", time: 65,
+      questions: [
+        { q: "Яка основна одиниця вимірювання сили в системі СІ?", opts: ["Джоуль (Дж)", "Паскаль (Па)", "Ньютон (Н)", "Ват (Вт)"], ans: 2 },
+        { q: "За якою формулою обчислюється густина речовини?", opts: ["ρ = m / V", "ρ = m · V", "ρ = V / m", "ρ = F / S"], ans: 0 },
+        { q: "Автомобіль проїхав 180 км за 3 години. Яка його середня швидкість?", opts: ["50 км/год", "60 км/год", "90 км/год", "540 км/год"], ans: 1 }
+      ]
+    },
+    {
+      id: "hist7", code: "7-В", name: "Історія України", time: 55,
+      questions: [
+        { q: "У якому році князь Володимир Великий запровадив християнство на Русі?", opts: ["882 р.", "988 р.", "1036 р.", "1113 р."], ans: 1 },
+        { q: "Хто з князів уклав першу писану збірку законів «Руська правда»?", opts: ["Святослав Хоробрий", "Олег Віщий", "Ярослав Мудрий", "Данило Галицький"], ans: 2 },
+        { q: "Коли відбулася перша згадка назви «Україна» в Київському літописі?", opts: ["1187 р.", "1240 р.", "1362 р.", "1569 р."], ans: 0 }
+      ]
+    },
+    {
+      id: "bio7", code: "7-Г", name: "Біологія", time: 55,
+      questions: [
+        { q: "Яка наука вивчає гриби?", opts: ["Ботаніка", "Мікологія", "Зоологія", "Бріологія"], ans: 1 },
+        { q: "Скільки камер має серце птахів і ссавців?", opts: ["Дві", "Три", "Чотири", "Одну"], ans: 2 },
+        { q: "Який процес відбувається у хлоропластах рослин на світлі?", opts: ["Дихання", "Фотосинтез", "Бродіння", "Транспірація"], ans: 1 }
+      ]
+    },
+    {
+      id: "inf7", code: "7-Д", name: "Інформатика", time: 55,
+      questions: [
+        { q: "Скільки бітів містить 1 байт?", opts: ["4 біти", "8 бітів", "16 бітів", "1024 біти"], ans: 1 },
+        { q: "Яка алгоритмічна структура виконує дії залежно від істинності умови?", opts: ["Слідування", "Розгалуження", "Цикл", "Масив"], ans: 1 },
+        { q: "Яке розширення зазвичай мають вебсторінки?", opts: [".exe", ".html", ".mp3", ".docx"], ans: 1 }
+      ]
+    },
+    {
+      id: "eng7", code: "7-Е", name: "Англійська мова", time: 55,
+      questions: [
+        { q: "Оберіть правильну форму дієслова: She ___ to school every day.", opts: ["go", "goes", "going", "gone"], ans: 1 },
+        { q: "Як перекладається слово «Timetable»?", opts: ["Підручник", "Розклад уроків", "Щоденник", "Перерва"], ans: 1 },
+        { q: "Минулий час (Past Simple) від дієслова «write»:", opts: ["writed", "written", "wrote", "writes"], ans: 2 }
+      ]
+    },
+    {
+      id: "geo7", code: "7-Ж", name: "Географія", time: 55,
+      questions: [
+        { q: "Який материк є найбільшим за площею на Землі?", opts: ["Африка", "Північна Америка", "Євразія", "Австралія"], ans: 2 },
+        { q: "Який океан є найглибшим і найбільшим?", opts: ["Атлантичний", "Індійський", "Тихий", "Північний Льодовитий"], ans: 2 },
+        { q: "Яка найдовша річка в Африці та одна з найдовших у світі?", opts: ["Конго", "Ніл", "Замбезі", "Нігер"], ans: 1 }
+      ]
+    },
+    {
+      id: "ukr7", code: "7-З", name: "Українська мова", time: 55,
+      questions: [
+        { q: "Яка частина мови означає дію або стан предмета?", opts: ["Іменник", "Прикметник", "Дієслово", "Прислівник"], ans: 2 },
+        { q: "У якому слові правильно вжито апостроф?", opts: ["М'ята", "Св'ято", "Буряк'", "Мавп'ячий"], ans: 0 },
+        { q: "Особлива незмінювана форма дієслова, що означає додаткову дію:", opts: ["Дієприкметник", "Дієприслівник", "Інфінітив", "Числівник"], ans: 1 }
+      ]
+    }
+  ],
+
+  8: [
+    {
+      id: "alg8", code: "8-А", name: "Алгебра та геометрія", time: 80,
+      questions: [
+        { q: "Обчисліть значення виразу: √64 + √25", opts: ["13", "89", "39", "11"], ans: 0 },
+        { q: "Чому дорівнює дискримінант рівняння x² - 5x + 6 = 0?", opts: ["1", "25", "-1", "49"], ans: 0 },
+        { q: "За теоремою Піфагора, якщо катети 3 см і 4 см, то гіпотенуза дорівнює:", opts: ["7 см", "5 см", "6 см", "25 см"], ans: 1 },
+        { q: "Чому дорівнює сума внутрішніх кутів опуклого чотирикутника?", opts: ["180°", "270°", "360°", "540°"], ans: 2 }
+      ]
+    },
+    {
+      id: "phys8", code: "8-Б", name: "Фізика", time: 70,
+      questions: [
+        { q: "Закон Ома для ділянки кола має вигляд:", opts: ["I = U / R", "I = U · R", "U = I / R", "R = I · U"], ans: 0 },
+        { q: "Яким приладом вимірюють силу струму в електричному колі?", opts: ["Вольтметром", "Амперметром", "Омметром", "Барометром"], ans: 1 },
+        { q: "Процес переходу речовини з твердого стану в рідкий називається:", opts: ["Кристалізація", "Кипіння", "Плавлення", "Конденсація"], ans: 2 }
+      ]
+    },
+    {
+      id: "chem8", code: "8-В", name: "Хімія (новий предмет!)", time: 70,
+      questions: [
+        { q: "Яку формулу має сульфатна кислота?", opts: ["HCl", "HNO₃", "H₂SO₄", "H₃PO₄"], ans: 2 },
+        { q: "Як називаються складні речовини, що складаються з двох елементів, один з яких Оксиген?", opts: ["Солі", "Основи", "Оксиди", "Кислоти"], ans: 2 },
+        { q: "Який заряд має ядро атома?", opts: ["Позитивний", "Негативний", "Нейтральний", "Залежить від температури"], ans: 0 }
+      ]
+    },
+    {
+      id: "hist8", code: "8-Г", name: "Історія України", time: 60,
+      questions: [
+        { q: "У якому році розпочалася Національно-визвольна війна під проводом Б. Хмельницького?", opts: ["1596 р.", "1648 р.", "1654 р.", "1709 р."], ans: 1 },
+        { q: "Хто з гетьманів уклав союз зі шведським королем Карлом XII?", opts: ["Іван Виговський", "Петро Дорошенко", "Іван Мазепа", "Пилип Орлик"], ans: 2 },
+        { q: "Автор першої української конституції 1710 року:", opts: ["Богдан Хмельницький", "Пилип Орлик", "Кирило Розумовський", "Іван Сірко"], ans: 1 }
+      ]
+    },
+    {
+      id: "bio8", code: "8-Д", name: "Біологія людини", time: 60,
+      questions: [
+        { q: "Які клітини крові транспортують кисень по організму людини?", opts: ["Лейкоцити", "Тромбоцити", "Еритроцити", "Нейрони"], ans: 2 },
+        { q: "Який орган є центральним в кровоносній системі людини?", opts: ["Легені", "Печінка", "Серце", "Нирки"], ans: 2 },
+        { q: "Основна структурна і функціональна одиниця нервової системи:", opts: ["Нефрон", "Нейрон", "Альвеола", "Остеон"], ans: 1 }
+      ]
+    },
+    {
+      id: "geo8", code: "8-Е", name: "Географія України", time: 60,
+      questions: [
+        { q: "Яка найвища вершина Українських Карпат і всієї України?", opts: ["Роман-Кош", "Говерла (2061 м)", "Піп Іван", "Бребенескул"], ans: 1 },
+        { q: "Яке море омиває береги України на півдні?", opts: ["Балтійське", "Чорне та Азовське", "Середземне", "Каспійське"], ans: 1 },
+        { q: "Найбільша річка України:", opts: ["Дністер", "Південний Буг", "Дніпро", "Сіверський Донець"], ans: 2 }
+      ]
+    },
+    {
+      id: "inf8", code: "8-Ж", name: "Інформатика", time: 60,
+      questions: [
+        { q: "Яка система числення використовується в роботі процесора комп'ютера?", opts: ["Десяткова", "Двійкова (0 і 1)", "Вісімкова", "Римська"], ans: 1 },
+        { q: "Що таке фішинг в Інтернеті?", opts: ["Прискорення інтернету", "Виманювання паролів та даних підробними сайтами", "Антивірусна програма", "Тип кабелю"], ans: 1 }
+      ]
+    },
+    {
+      id: "ukr8", code: "8-З", name: "Українська мова", time: 60,
+      questions: [
+        { q: "Слова або сполучення слів, що називають того, до кого звертаються:", opts: ["Вставні слова", "Звертання", "Однорідні члени", "Прикладка"], ans: 1 },
+        { q: "Речення, у якому є лише один головний член (підмет або присудок):", opts: ["Двоскладне", "Односкладне", "Складносурядне", "Неповне"], ans: 1 }
+      ]
+    }
+  ],
+
+  9: [
+    {
+      id: "alg9", code: "9-А", name: "Алгебра та геометрія", time: 90,
+      questions: [
+        { q: "Що є графіком квадратичної функції y = ax² + bx + c (a ≠ 0)?", opts: ["Пряма", "Гіпербола", "Парабола", "Коло"], ans: 2 },
+        { q: "Чому дорівнює sin 30° у прямокутному трикутнику?", opts: ["1", "0.5 (1/2)", "√3 / 2", "√2 / 2"], ans: 1 },
+        { q: "Знайдіть 5-й член арифметичної прогресії, якщо a₁ = 2, d = 3:", opts: ["14", "17", "11", "15"], ans: 0 },
+        { q: "Яка ймовірність випадіння герба при одному підкиданні симетричної монети?", opts: ["0.25", "1", "0.5", "0.1"], ans: 2 }
+      ]
+    },
+    {
+      id: "phys9", code: "9-Б", name: "Фізика", time: 75,
+      questions: [
+        { q: "Формула другого закону Ньютона:", opts: ["F = m · a", "F = m / a", "A = F · s", "p = m · v"], ans: 0 },
+        { q: "Яке явище пояснює відбивання світла від дзеркала під кутом, рівним куту падіння?", opts: ["Заломлення", "Закон відбивання світла", "Дифракція", "Інтерференція"], ans: 1 },
+        { q: "У яких одиницях вимірюється частота коливань?", opts: ["Метр (м)", "Секунда (с)", "Герц (Гц)", "Тесла (Тл)"], ans: 2 }
+      ]
+    },
+    {
+      id: "chem9", code: "9-В", name: "Хімія", time: 75,
+      questions: [
+        { q: "Як називається розпад електролітів на йони під час розчинення у воді?", opts: ["Нейтралізація", "Електролітична дисоціація", "Окиснення", "Полімеризація"], ans: 1 },
+        { q: "Яка загальна формула насичених вуглеводнів (алканів)?", opts: ["CₙH₂ₙ₊₂", "CₙH₂ₙ", "CₙH₂ₙ₋₂", "CₙH₆"], ans: 0 },
+        { q: "Яке середовище має розчин з показником pH = 7?", opts: ["Кисле", "Лужне", "Нейтральне", "Сильнокисле"], ans: 2 }
+      ]
+    },
+    {
+      id: "hist9", code: "9-Г", name: "Історія України", time: 65,
+      questions: [
+        { q: "У якому році вийшло перше видання «Кобзаря» Тараса Шевченка?", opts: ["1814 р.", "1840 р.", "1861 р.", "1876 р."], ans: 1 },
+        { q: "Як називалася таємна політична організація в Києві (1846–1847), учасником якої був Т. Шевченко?", opts: ["Руська трійця", "Кирило-Мефодіївське братство", "Південне товариство", "Братство тарасівців"], ans: 1 },
+        { q: "Указом якого року заборонялося друкування книг українською мовою (Емський указ)?", opts: ["1863 р.", "1876 р.", "1905 р.", "1914 р."], ans: 1 }
+      ]
+    },
+    {
+      id: "bio9", code: "9-Д", name: "Біологія", time: 65,
+      questions: [
+        { q: "Яка молекула є носієм спадкової інформації в клітині?", opts: ["АТФ", "ДНК", "Глюкоза", "Крохмаль"], ans: 1 },
+        { q: "Як називається наука про спадковість і мінливість організмів?", opts: ["Екологія", "Генетика", "Анатомія", "Селекція"], ans: 1 },
+        { q: "Яка органела клітини синтезує енергію (АТФ) і називається «енергетичною станцією»?", opts: ["Рибосома", "Мітохондрія", "Лізосома", "Вакуоля"], ans: 1 }
+      ]
+    },
+    {
+      id: "geo9", code: "9-Е", name: "Географія", time: 60,
+      questions: [
+        { q: "До якого сектору економіки належать освіта, медицина, ІТ та транспорт?", opts: ["Первинного", "Вторинного", "Третинного (сфера послуг)", "Аграрного"], ans: 2 },
+        { q: "Яка галузь промисловості є провідною в металургійному комплексі України?", opts: ["Чорна металургія", "Кольорова металургія", "Суднобудування", "Текстильна"], ans: 0 }
+      ]
+    },
+    {
+      id: "inf9", code: "9-Ж", name: "Інформатика", time: 60,
+      questions: [
+        { q: "Як називається впорядкований набір однотипних даних під одним ім'ям у програмуванні?", opts: ["Змінна", "Масив", "Коментар", "Функція"], ans: 1 },
+        { q: "Яка технологія дозволяє створювати тривимірні об'єкти пошарово за цифровою моделлю?", opts: ["3D-друк", "Сканування", "Архівація", "Дефрагментація"], ans: 0 }
+      ]
+    },
+    {
+      id: "ukr9", code: "9-З", name: "Українська мова", time: 60,
+      questions: [
+        { q: "Речення, частини якого поєднані інтонацією без сполучників:", opts: ["Складносурядне", "Складнопідрядне", "Безсполучникове складне", "Просте ускладнене"], ans: 2 },
+        { q: "Хто є автором поеми «Енеїда» — першого твору нової української літератури?", opts: ["Тарас Шевченко", "Іван Котляревський", "Іван Франко", "Леся Українка"], ans: 1 }
+      ]
+    }
+  ]
+};
+
+// ============================================================================
+// 3. ЗАДІЛ ПІД МАЙБУТНІЙ ОНЛАЙН (NETWORK MANAGER)
+// ============================================================================
+const NetworkManager = {
+  isOnline: false,
+  remotePlayers: new Map(),
+  connect() {
+    // Тут у майбутньому підключиш WebSocket / Firebase / PeerJS
+    console.log("NetworkManager готовий до підключення онлайну.");
+  },
+  sendPosition(x, y, floor, state) {
+    if (!this.isOnline) return;
+    // Відправка координат на сервер
+  },
+  sendChat(text) {
+    if (!this.isOnline) return;
+  }
+};
+
+// ============================================================================
+// 4. СТАН ГРИ ТА ДАНІ ГРАВЦЯ
+// ============================================================================
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let gameStarted = false;
+let currentFloor = 1; // 1 = 7 клас, 2 = 8 клас, 3 = 9 клас
+
+const player = {
+  nick: "Учень",
+  color: "#4f8ef7",
+  x: 1100,
+  y: 560,
+  w: 28,
+  h: 36,
+  dir: "down",
+  animFrame: 0,
+  isAdmin: false,         // Головний адмін (Max_xnos)
+  hasTempAdmin: false,    // Одноразова адмінка
+  heldSheet: null,        // { subjectId, subjectName, grade, time, questions }
+  sittingDesk: null,      // Об'єкт парти, за якою сидить гравець
+  inTest: false
+};
+
+// Оцінки зберігаються в localStorage: { "7_alg7": 11, ... }
+let grades = JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEY) || "{}");
+let usedOneTimeCodes = JSON.parse(localStorage.getItem("ua_school_used_codes") || "[]");
+
+// ============================================================================
+// 5. ГЕНЕРАЦІЯ ПЛАНУВАННЯ ШКОЛИ (КОРИДОР, ВІДКРИТІ ДВЕРІ, КАБІНЕТИ, СХОДИ)
+// ============================================================================
+const WORLD = {
+  width: 2400,
+  height: 1120,
+  corridorY: 460,
+  corridorH: 200
+};
+
+// Побудова об'єктів поверху (стіни, відкриті дверні прорізи, столи вчителів, парти, сходи)
+function buildFloorLayout(floorNum) {
+  const grade = floorNum + 6; // 1->7, 2->8, 3->9
+  const subjects = SUBJECTS_BY_GRADE[grade];
+
+  const walls = [];
+  const teacherTables = [];
+  const desks = [];
+  const stairs = [];
+  const rooms = [];
+
+  // Зовнішній периметр школи
+  walls.push({ x: 0, y: 0, w: WORLD.width, h: 24 });
+  walls.push({ x: 0, y: WORLD.height - 24, w: WORLD.width, h: 24 });
+  walls.push({ x: 0, y: 0, w: 24, h: WORLD.height });
+  walls.push({ x: WORLD.width - 24, y: 0, w: 24, h: WORLD.height });
+
+  // Сходи зліва та справа коридору
+  stairs.push({ x: 40, y: 480, w: 110, h: 160, side: "left" });
+  stairs.push({ x: WORLD.width - 150, y: 480, w: 110, h: 160, side: "right" });
+
+  // Верхній ряд: 5 кабінетів (x від 200 до 2200, ширина по 400)
+  const topStartX = 200;
+  const roomW = 400;
+  const topRoomH = 436;
+  const doorW = 86;
+
+  for (let i = 0; i < 5; i++) {
+    const rx = topStartX + i * roomW;
+    const subj = subjects[i];
+    rooms.push({ x: rx, y: 24, w: roomW, h: topRoomH, subj, side: "top" });
+
+    // Вертикальна стіна між кабінетами
+    walls.push({ x: rx, y: 24, w: 16, h: topRoomH });
+    if (i === 4) walls.push({ x: rx + roomW - 16, y: 24, w: 16, h: topRoomH });
+
+    // Нижня стіна кабінету з ВІДКРИТИМ ПРОРІЗОМ (дверима) посередині
+    const doorX = rx + (roomW - doorW) / 2;
+    walls.push({ x: rx, y: 444, w: doorX - rx, h: 16 });
+    walls.push({ x: doorX + doorW, y: 444, w: (rx + roomW) - (doorX + doorW), h: 16 });
+
+    // Стіл викладача біля дошки
+    const tTable = {
+      x: rx + 50,
+      y: 82,
+      w: 96,
+      h: 44,
+      subj,
+      grade
+    };
+    walls.push({ x: tTable.x, y: tTable.y, w: tTable.w, h: tTable.h });
+    teacherTables.push(tTable);
+
+    // 3 ряди по 3 парти для учнів (з проходами, щоб зручно ходити)
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 3; col++) {
+        const dx = rx + 52 + col * 112;
+        const dy = 175 + row * 78;
+        const deskObj = {
+          id: `f${floorNum}_t${i}_r${row}_c${col}`,
+          x: dx,
+          y: dy,
+          w: 68,
+          h: 34,
+          subj,
+          grade,
+          occupiedBy: null
+        };
+        walls.push({ x: dx, y: dy, w: 68, h: 34 });
+        desks.push(deskObj);
+      }
+    }
+  }
+
+  // Нижній ряд: 3 кабінети зліва (індекси 5, 6, 7) + Вестибюль / Хол справа
+  for (let i = 0; i < 3; i++) {
+    const rx = topStartX + i * roomW;
+    const subj = subjects[5 + i];
+    const ry = 660;
+    const rH = 436;
+    rooms.push({ x: rx, y: ry, w: roomW, h: rH, subj, side: "bottom" });
+
+    walls.push({ x: rx, y: ry, w: 16, h: rH });
+    if (i === 2) walls.push({ x: rx + roomW - 16, y: ry, w: 16, h: rH });
+
+    // Верхня стіна нижнього кабінету з відкритими дверима
+    const doorX = rx + (roomW - doorW) / 2;
+    walls.push({ x: rx, y: ry, w: doorX - rx, h: 16 });
+    walls.push({ x: doorX + doorW, y: ry, w: (rx + roomW) - (doorX + doorW), h: 16 });
+
+    // Стіл викладача внизу біля дошки
+    const tTable = {
+      x: rx + 50,
+      y: ry + rH - 96,
+      w: 96,
+      h: 44,
+      subj,
+      grade
+    };
+    walls.push({ x: tTable.x, y: tTable.y, w: tTable.w, h: tTable.h });
+    teacherTables.push(tTable);
+
+    // Парти
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 3; col++) {
+        const dx = rx + 52 + col * 112;
+        const dy = ry + 64 + row * 78;
+        const deskObj = {
+          id: `f${floorNum}_b${i}_r${row}_c${col}`,
+          x: dx,
+          y: dy,
+          w: 68,
+          h: 34,
+          subj,
+          grade,
+          occupiedBy: null
+        };
+        walls.push({ x: dx, y: dy, w: 68, h: 34 });
+        desks.push(deskObj);
+      }
+    }
+  }
+
+  return { grade, rooms, walls, teacherTables, desks, stairs };
+}
+
+const floorsData = {
+  1: buildFloorLayout(1),
+  2: buildFloorLayout(2),
+  3: buildFloorLayout(3)
+};
+
+// ============================================================================
+// 6. БОТИ (ІМІТАЦІЯ ЖИВОЇ ШКОЛИ ДО ПІДКЛЮЧЕННЯ ОНЛАЙНУ)
+// ============================================================================
+const BOT_NAMES = ["Олег_7Б", "Дарина_8А", "Артем_9В", "Софія_7А", "Назар_8Б", "Віка_9А", "Денис_7В"];
+const BOT_COLORS = ["#58b970", "#e67e22", "#9b59b6", "#e84393", "#00cec9", "#fdcb6e", "#6c5ce7"];
+const BOT_PHRASES = [
+  "Хто вже здав алгебру на 2 поверсі?",
+  "Фізика сьогодні жорстка...",
+  "Народ, де кабінет хімії? А, на 2 поверсі!",
+  "Я сів за парту, не заважайте писати тест :)",
+  "Встиг за 5 секунд до кінця таймера!",
+  "Хто піде на 3 поверх у 9 клас?",
+  "Всім успіхів на контрольних!"
+];
+
+const bots = [];
+function initBots() {
+  bots.length = 0;
+  for (let i = 0; i < CONFIG.BOT_COUNT; i++) {
+    const fl = (i % 3) + 1;
+    bots.push({
+      nick: BOT_NAMES[i],
+      color: BOT_COLORS[i % BOT_COLORS.length],
+      floor: fl,
+      x: 350 + i * 240,
+      y: 550,
+      vx: 0,
+      vy: 0,
+      timer: Math.random() * 2,
+      sittingDesk: null,
+      hasTempAdmin: false
+    });
+  }
+}
+
+function updateBots(dt) {
+  for (const bot of bots) {
+    bot.timer -= dt;
+    if (bot.timer <= 0) {
+      bot.timer = 1.5 + Math.random() * 3.5;
+
+      // Якщо бот сидів за партою — встає
+      if (bot.sittingDesk) {
+        bot.sittingDesk.occupiedBy = null;
+        bot.sittingDesk = null;
+      }
+
+      const action = Math.random();
+      if (action < 0.12) {
+        // Зміна поверху
+        bot.floor = (bot.floor % 3) + 1;
+        bot.x = 180 + Math.random() * 1900;
+        bot.y = 550;
+      } else if (action < 0.32) {
+        // Спроба сісти за вільну парту на своєму поверсі
+        const flData = floorsData[bot.floor];
+        const freeDesks = flData.desks.filter(d => !d.occupiedBy);
+        if (freeDesks.length > 0) {
+          const d = freeDesks[Math.floor(Math.random() * freeDesks.length)];
+          d.occupiedBy = bot.nick;
+          bot.sittingDesk = d;
+          bot.x = d.x + d.w / 2;
+          bot.y = d.y + d.h + 14;
+          bot.vx = 0;
+          bot.vy = 0;
+          bot.timer = 6 + Math.random() * 6;
+          continue;
+        }
+      }
+
+      // Випадковий рух
+      const angle = Math.random() * Math.PI * 2;
+      const speed = Math.random() < 0.25 ? 0 : 110;
+      bot.vx = Math.cos(angle) * speed;
+      bot.vy = Math.sin(angle) * speed;
+    }
+
+    if (!bot.sittingDesk && (bot.vx !== 0 || bot.vy !== 0)) {
+      const nx = bot.x + bot.vx * dt;
+      const ny = bot.y + bot.vy * dt;
+      const flData = floorsData[bot.floor];
+      if (!checkWallCollision(nx, bot.y, 26, 34, flData.walls)) bot.x = nx;
+      else bot.vx *= -1;
+      if (!checkWallCollision(bot.x, ny, 26, 34, flData.walls)) bot.y = ny;
+      else bot.vy *= -1;
+    }
+  }
+}
+
+// Періодичні повідомлення ботів у чат
+setInterval(() => {
+  if (!gameStarted || player.inTest) return;
+  if (Math.random() < 0.45 && bots.length > 0) {
+    const b = bots[Math.floor(Math.random() * bots.length)];
+    const msg = BOT_PHRASES[Math.floor(Math.random() * BOT_PHRASES.length)];
+    addChatMessage(`${b.nick} [${b.floor} пов.]`, msg, "msg-bot");
+  }
+}, 14000);
+
+// ============================================================================
+// 7. КЕРУВАННЯ (КЛАВІАТУРА WASD + ENTER ТА СЕНСОРНИЙ ДЖОЙСТИК)
+// ============================================================================
+const keys = {};
+let joyVec = { x: 0, y: 0 };
+
+window.addEventListener("keydown", (e) => {
+  // Якщо фокус у полі чату або стартового ніку — не рухаємо персонажа
+  if (document.activeElement.tagName === "INPUT") {
+    if (e.key === "Enter" && document.activeElement.id === "chat-input") {
+      sendChatFromInput();
+    }
+    return;
+  }
+
+  keys[e.code] = true;
+
+  if (e.code === "Tab") {
+    e.preventDefault();
+    if (gameStarted && !player.inTest) toggleDiary();
+  }
+
+  if (e.code === "Enter") {
+    e.preventDefault();
+    if (gameStarted && !player.inTest) {
+      handleInteract();
+    }
+  }
+});
+
+window.addEventListener("keyup", (e) => {
+  keys[e.code] = false;
+});
+
+// Сенсорний джойстик для телефону
+const joyZone = document.getElementById("joystick-zone");
+const joyKnob = document.getElementById("joystick-knob");
+let joyActive = false;
+
+function handleJoyMove(clientX, clientY) {
+  const rect = joyZone.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const maxR = rect.width / 2 - 18;
+
+  let dx = clientX - cx;
+  let dy = clientY - cy;
+  const dist = Math.hypot(dx, dy);
+  if (dist > maxR) {
+    dx = (dx / dist) * maxR;
+    dy = (dy / dist) * maxR;
+  }
+
+  joyKnob.style.left = `${rect.width / 2 - 23 + dx}px`;
+  joyKnob.style.top = `${rect.height / 2 - 23 + dy}px`;
+  joyVec.x = dx / maxR;
+  joyVec.y = dy / maxR;
+}
+
+joyZone.addEventListener("touchstart", (e) => {
+  e.preventDefault();
+  joyActive = true;
+  handleJoyMove(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: false });
+
+joyZone.addEventListener("touchmove", (e) => {
+  e.preventDefault();
+  if (joyActive) handleJoyMove(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: false });
+
+joyZone.addEventListener("touchend", () => {
+  joyActive = false;
+  joyVec = { x: 0, y: 0 };
+  joyKnob.style.left = "33px";
+  joyKnob.style.top = "33px";
+});
+
+document.getElementById("mobile-enter-btn").addEventListener("touchstart", (e) => {
+  e.preventDefault();
+  if (gameStarted && !player.inTest) handleInteract();
+});
+document.getElementById("mobile-enter-btn").addEventListener("click", () => {
+  if (gameStarted && !player.inTest) handleInteract();
+});
+
+// Перемикач сенсорного інтерфейсу (автоматично вмикається на тач-екранах)
+const mobileControls = document.getElementById("mobile-controls");
+let touchMode = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+function updateTouchUI() {
+  mobileControls.style.display = (gameStarted && touchMode && !player.inTest) ? "block" : "none";
+}
+document.getElementById("btn-toggle-touch").onclick = () => {
+  touchMode = !touchMode;
+  updateTouchUI();
+};
+
+// ============================================================================
+// 8. ФІЗИКА, КОЛІЗІЇ ТА ВЗАЄМОДІЯ (СТІЛ ВЧИТЕЛЯ, ПАРТА, СХОДИ)
+// ============================================================================
+function checkWallCollision(x, y, w, h, walls) {
+  const left = x - w / 2;
+  const right = x + w / 2;
+  const top = y - h / 2;
+  const bottom = y + h / 2;
+
+  for (const wall of walls) {
+    if (right > wall.x && left < wall.x + wall.w && bottom > wall.y && top < wall.y + wall.h) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function distToRect(px, py, rect) {
+  const cx = Math.max(rect.x, Math.min(px, rect.x + rect.w));
+  const cy = Math.max(rect.y, Math.min(py, rect.y + rect.h));
+  return Math.hypot(px - cx, py - cy);
+}
+
+let nearestInteractable = null;
+
+function findNearestInteractable() {
+  const flData = floorsData[currentFloor];
+  let best = null;
+  let minDist = 58;
+
+  // 1. Сходи
+  for (const st of flData.stairs) {
+    const d = distToRect(player.x, player.y, st);
+    if (d < minDist) {
+      minDist = d;
+      best = { type: "stairs", obj: st };
+    }
+  }
+
+  // 2. Стіл викладача
+  for (const tt of flData.teacherTables) {
+    const d = distToRect(player.x, player.y, tt);
+    if (d < minDist) {
+      minDist = d;
+      best = { type: "teacher", obj: tt };
+    }
+  }
+
+  // 3. Парта
+  for (const desk of flData.desks) {
+    const d = distToRect(player.x, player.y, desk);
+    if (d < minDist) {
+      minDist = d;
+      best = { type: "desk", obj: desk };
+    }
+  }
+
+  nearestInteractable = best;
+  const hint = document.getElementById("action-hint");
+
+  if (!best || player.inTest) {
+    hint.style.display = "none";
+    return;
+  }
+
+  hint.style.display = "block";
+  if (best.type === "stairs") {
+    const nextFl = currentFloor < 3 ? currentFloor + 1 : 1;
+    hint.textContent = `[Enter] Піднятися / перейти на ${nextFl} поверх (${nextFl + 6} клас)`;
+  } else if (best.type === "teacher") {
+    hint.textContent = `[Enter] Взяти аркуш тесту: ${best.obj.subj.name} (${best.obj.grade} кл.)`;
+  } else if (best.type === "desk") {
+    if (best.obj.occupiedBy && best.obj.occupiedBy !== player.nick) {
+      hint.textContent = `Парта зайнята (${best.obj.occupiedBy})`;
+    } else if (!player.heldSheet) {
+      hint.textContent = `Спочатку візьми аркуш тесту біля столу вчителя!`;
+    } else if (player.heldSheet.grade !== best.obj.grade || player.heldSheet.subj.id !== best.obj.subj.id) {
+      hint.textContent = `Цей аркуш для кабінету «${player.heldSheet.subj.name}»!`;
+    } else {
+      hint.textContent = `[Enter] Сісти за парту та почати тест на час!`;
+    }
+  }
+}
+
+function handleInteract() {
+  if (!nearestInteractable) return;
+
+  if (nearestInteractable.type === "stairs") {
+    currentFloor = currentFloor < 3 ? currentFloor + 1 : 1;
+    updateFloorHUD();
+    addChatMessage("Система", `Ви перейшли на ${currentFloor} поверх (${currentFloor + 6} класи).`, "msg-sys");
+    return;
+  }
+
+  if (nearestInteractable.type === "teacher") {
+    const tt = nearestInteractable.obj;
+    player.heldSheet = {
+      subj: tt.subj,
+      grade: tt.grade
+    };
+    document.getElementById("hud-sheet").textContent =
+      `Аркуш тесту: ${tt.subj.name} (${tt.grade} кл.) — сідай за вільну парту!`;
+    addChatMessage("Вчитель", `Ось твій аркуш з предмета «${tt.subj.name}». Сідай за парту і розв'язуй!`, "msg-sys");
+    return;
+  }
+
+  if (nearestInteractable.type === "desk") {
+    const desk = nearestInteractable.obj;
+    if (desk.occupiedBy && desk.occupiedBy !== player.nick) return;
+    if (!player.heldSheet) {
+      addChatMessage("Система", "Підійди до столу викладача, щоб взяти аркуш з тестом!", "msg-sys");
+      return;
+    }
+    if (player.heldSheet.grade !== desk.grade || player.heldSheet.subj.id !== desk.subj.id) {
+      addChatMessage("Система", `Сядь за парту в кабінеті «${player.heldSheet.subj.name}»!`, "msg-sys");
+      return;
+    }
+
+    // Садимо гравця за парту та запускаємо тест
+    desk.occupiedBy = player.nick;
+    player.sittingDesk = desk;
+    player.x = desk.x + desk.w / 2;
+    player.y = desk.y + desk.h + 15;
+    startTestSession(player.heldSheet.subj, player.heldSheet.grade);
+  }
+}
+
+// ============================================================================
+// 9. МЕХАНІКА ТЕСТУ НА ЧАС ТА БЛОКУВАННЯ ЧАТУ
+// ============================================================================
+let activeTest = null;
+let testInterval = null;
+
+function setChatLocked(locked) {
+  const inputWrap = document.getElementById("chat-input-wrap");
+  const lockedOverlay = document.getElementById("chat-locked-overlay");
+  const chatInput = document.getElementById("chat-input");
+
+  if (locked) {
+    chatInput.blur();
+    chatInput.disabled = true;
+    inputWrap.style.display = "none";
+    lockedOverlay.style.display = "block";
+  } else {
+    chatInput.disabled = false;
+    inputWrap.style.display = "flex";
+    lockedOverlay.style.display = "none";
+  }
+}
+
+function startTestSession(subj, grade) {
+  player.inTest = true;
+  setChatLocked(true);
+  updateTouchUI();
+
+  activeTest = {
+    subj,
+    grade,
+    qIndex: 0,
+    correctCount: 0,
+    timeLeft: subj.time
+  };
+
+  document.getElementById("test-title").textContent = `${subj.name} (${grade} клас)`;
+  document.getElementById("test-modal").style.display = "flex";
+  renderCurrentQuestion();
+  updateTimerDisplay();
+
+  clearInterval(testInterval);
+  testInterval = setInterval(() => {
+    activeTest.timeLeft--;
+    updateTimerDisplay();
+    if (activeTest.timeLeft <= 0) {
+      finishTestSession(true);
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  if (!activeTest) return;
+  const m = String(Math.floor(activeTest.timeLeft / 60)).padStart(2, "0");
+  const s = String(activeTest.timeLeft % 60).padStart(2, "0");
+  document.getElementById("test-timer").textContent = `${m}:${s}`;
+}
+
+function renderCurrentQuestion() {
+  const qObj = activeTest.subj.questions[activeTest.qIndex];
+  document.getElementById("test-q-text").textContent =
+    `Питання ${activeTest.qIndex + 1} з ${activeTest.subj.questions.length}: ${qObj.q}`;
+
+  const optsContainer = document.getElementById("test-options");
+  optsContainer.innerHTML = "";
+
+  qObj.opts.forEach((optText, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "option-btn";
+    btn.textContent = `${["А", "Б", "В", "Г"][idx]}) ${optText}`;
+    btn.onclick = () => {
+      if (idx === qObj.ans) activeTest.correctCount++;
+      activeTest.qIndex++;
+      if (activeTest.qIndex >= activeTest.subj.questions.length) {
+        finishTestSession(false);
+      } else {
+        renderCurrentQuestion();
+      }
+    };
+    optsContainer.appendChild(btn);
+  });
+}
+
+function finishTestSession(byTimeout) {
+  clearInterval(testInterval);
+  const total = activeTest.subj.questions.length;
+  const score12 = Math.max(1, Math.round((activeTest.correctCount / total) * 12));
+
+  const key = `${activeTest.grade}_${activeTest.subj.id}`;
+  grades[key] = score12;
+  localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(grades));
+
+  document.getElementById("test-modal").style.display = "none";
+
+  // Встаємо з-за парти
+  if (player.sittingDesk) {
+    player.sittingDesk.occupiedBy = null;
+    player.sittingDesk = null;
+  }
+  player.heldSheet = null;
+  player.inTest = false;
+  setChatLocked(false);
+  updateTouchUI();
+
+  document.getElementById("hud-sheet").textContent = "Аркуш тесту: немає (підійди до столу вчителя)";
+
+  const reason = byTimeout ? "Час вийшов! " : "Тест здано! ";
+  addChatMessage(
+    "Оцінювання",
+    `${reason}Предмет: ${activeTest.subj.name} (${activeTest.grade} кл.) — Оцінка: ${score12} балів (${activeTest.correctCount}/${total}).`,
+    "msg-sys"
+  );
+  activeTest = null;
+}
+
+// ============================================================================
+// 10. ЧАТ ТА АДМІН-КОМАНДИ (MAX_XNOS + ОДНОРАЗОВА АДМІНКА)
+// ============================================================================
+function addChatMessage(author, text, cls = "") {
+  const box = document.getElementById("chat-messages");
+  const div = document.createElement("div");
+  if (cls) div.className = cls;
+  div.textContent = `${author}: ${text}`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function sendChatFromInput() {
+  if (player.inTest) return;
+  const input = document.getElementById("chat-input");
+  const text = input.value.trim();
+  input.value = "";
+  if (!text) return;
+
+  if (text.startsWith("/")) {
+    handleChatCommand(text);
+    return;
+  }
+
+  const displayName = player.isAdmin
+    ? `[${CONFIG.MAIN_ADMIN_TITLE}] ${player.nick}`
+    : (player.hasTempAdmin ? `[Адмін] ${player.nick}` : player.nick);
+
+  addChatMessage(displayName, text, player.isAdmin ? "msg-admin" : "");
+  NetworkManager.sendChat(text);
+}
+
+document.getElementById("chat-send").onclick = sendChatFromInput;
+
+function consumeTempAdminIfNeeded() {
+  if (!player.isAdmin && player.hasTempAdmin) {
+    player.hasTempAdmin = false;
+    document.getElementById("btn-admin-panel").style.display = "none";
+    addChatMessage("Система", "Ваша одноразова адмінка використана та анульована.", "msg-sys");
+  }
+}
+
+function handleChatCommand(raw) {
+  const parts = raw.split(" ");
+  const cmd = parts[0].toLowerCase();
+
+  // Активація одноразового коду доступна будь-кому
+  if (cmd === "/redeem") {
+    const code = (parts[1] || "").trim().toUpperCase();
+    if (!code) {
+      addChatMessage("Система", "Введіть код: /redeem КОД", "msg-sys");
+      return;
+    }
+    if (CONFIG.ONE_TIME_ADMIN_CODES.includes(code) && !usedOneTimeCodes.includes(code)) {
+      usedOneTimeCodes.push(code);
+      localStorage.setItem("ua_school_used_codes", JSON.stringify(usedOneTimeCodes));
+      player.hasTempAdmin = true;
+      document.getElementById("btn-admin-panel").style.display = "inline-block";
+      addChatMessage("Система", "Одноразова адмінка активована! Діє на 1 команду або дію.", "msg-admin");
+    } else {
+      addChatMessage("Система", "Невірний або вже використаний одноразовий код.", "msg-sys");
+    }
+    return;
+  }
+
+  if (cmd === "/help") {
+    addChatMessage("Команди", "/redeem [код] — активувати одноразову адмінку", "msg-sys");
+    if (player.isAdmin || player.hasTempAdmin) {
+      addChatMessage("Адмін-команди", "/floor [1-3], /giveadmin [нік], /grade [id] [1-12], /clear", "msg-admin");
+    }
+    return;
+  }
+
+  // Перевірка адмін-прав
+  if (!player.isAdmin && !player.hasTempAdmin) {
+    addChatMessage("Система", "У вас немає прав адміністратора.", "msg-sys");
+    return;
+  }
+
+  if (cmd === "/clear") {
+    document.getElementById("chat-messages").innerHTML = "";
+    consumeTempAdminIfNeeded();
+    return;
+  }
+
+  if (cmd === "/floor") {
+    const fl = parseInt(parts[1], 10);
+    if (fl >= 1 && fl <= 3) {
+      adminTeleportFloor(fl);
+      consumeTempAdminIfNeeded();
+    } else {
+      addChatMessage("Адмін", "Використання: /floor 1, /floor 2 або /floor 3", "msg-sys");
+    }
+    return;
+  }
+
+  if (cmd === "/giveadmin") {
+    const target = parts[1];
+    if (!target) {
+      addChatMessage("Адмін", "Вкажіть нік: /giveadmin Нік", "msg-sys");
+      return;
+    }
+    grantTempAdminToTarget(target);
+    consumeTempAdminIfNeeded();
+    return;
+  }
+
+  if (cmd === "/grade") {
+    const subjId = parts[1];
+    const val = parseInt(parts[2], 10);
+    if (subjId && val >= 1 && val <= 12) {
+      grades[`${currentFloor + 6}_${subjId}`] = val;
+      localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(grades));
+      addChatMessage("Адмін", `Виставлено оцінку ${val} за ${subjId} (${currentFloor + 6} клас).`, "msg-admin");
+      consumeTempAdminIfNeeded();
+    } else {
+      addChatMessage("Адмін", "Приклад: /grade alg7 12", "msg-sys");
+    }
+    return;
+  }
+
+  addChatMessage("Система", "Невідома команда. Введіть /help", "msg-sys");
+}
+
+function adminTeleportFloor(fl) {
+  currentFloor = fl;
+  updateFloorHUD();
+  addChatMessage("Адмін", `Телепорт на ${fl} поверх (${fl + 6} клас).`, "msg-admin");
+}
+
+function generateOneTimeCode() {
+  if (!player.isAdmin && !player.hasTempAdmin) return;
+  const code = "ADM-" + Math.random().toString(36).substring(2, 7).toUpperCase();
+  CONFIG.ONE_TIME_ADMIN_CODES.push(code);
+  document.getElementById("generated-code-box").textContent = `Одноразовий код: ${code} (ввести в чат: /redeem ${code})`;
+  consumeTempAdminIfNeeded();
+}
+
+function grantTempAdminToTarget(nick) {
+  const bot = bots.find(b => b.nick.toLowerCase() === nick.toLowerCase());
+  if (bot) {
+    bot.hasTempAdmin = true;
+    addChatMessage("Адмін", `Гравцю ${bot.nick} видано одноразову адмінку!`, "msg-admin");
+  } else {
+    addChatMessage("Адмін", `Видано одноразовий дозвіл для ${nick}.`, "msg-admin");
+  }
+}
+
+function grantTempAdminByNick() {
+  const nick = document.getElementById("admin-target-nick").value.trim();
+  if (!nick) return;
+  grantTempAdminToTarget(nick);
+  document.getElementById("admin-target-nick").value = "";
+  consumeTempAdminIfNeeded();
+}
+
+// ============================================================================
+// 11. ЩОДЕННИК (DIARY) ТА МОДАЛЬНІ ВІКНА
+// ============================================================================
+function toggleDiary() {
+  const modal = document.getElementById("diary-modal");
+  if (modal.style.display === "flex") {
+    modal.style.display = "none";
+    return;
+  }
+
+  const container = document.getElementById("diary-content");
+  let html = "";
+
+  [7, 8, 9].forEach(grade => {
+    html += `<h3 style="margin:10px 0 6px; color:var(--accent);">${grade} клас (${grade - 6} поверх)</h3>`;
+    html += `<table class="diary-table"><tr><th>Кабінет</th><th>Предмет</th><th>Оцінка</th></tr>`;
+    SUBJECTS_BY_GRADE[grade].forEach(s => {
+      const g = grades[`${grade}_${s.id}`];
+      const badge = g ? `<span class="badge-grade">${g} / 12</span>` : `<span style="color:var(--muted)">Не здано</span>`;
+      html += `<tr><td>${s.code}</td><td>${s.name}</td><td>${badge}</td></tr>`;
+    });
+    html += `</table>`;
+  });
+
+  container.innerHTML = html;
+  modal.style.display = "flex";
+}
+
+function closeModal(id) {
+  document.getElementById(id).style.display = "none";
+}
+
+document.getElementById("btn-diary").onclick = toggleDiary;
+document.getElementById("btn-admin-panel").onclick = () => {
+  document.getElementById("admin-modal-title").textContent =
+    player.isAdmin ? `Адмін-панель — ${CONFIG.MAIN_ADMIN_TITLE}` : "Одноразова Адмін-панель";
+  document.getElementById("admin-modal").style.display = "flex";
+};
+
+function updateFloorHUD() {
+  document.getElementById("hud-floor").textContent = `${currentFloor} ПОВЕРХ — ${currentFloor + 6} КЛАСИ`;
+}
+
+// ============================================================================
+// 12. РЕНДЕРИНГ ШКОЛИ ТА ПЕРСОНАЖІВ (CANVAS 2D RPG)
+// ============================================================================
+function drawSchool() {
+  const flData = floorsData[currentFloor];
+
+  // Камера слідує за гравцем
+  const camX = Math.max(0, Math.min(WORLD.width - canvas.width, player.x - canvas.width / 2));
+  const camY = Math.max(0, Math.min(WORLD.height - canvas.height, player.y - canvas.height / 2));
+
+  ctx.save();
+  ctx.translate(-camX, -camY);
+
+  // 1. Підлога коридору (світла плитка)
+  ctx.fillStyle = "#d9d4c7";
+  ctx.fillRect(0, 0, WORLD.width, WORLD.height);
+
+  // Сітка плитки в коридорі
+  ctx.strokeStyle = "rgba(0,0,0,0.06)";
+  ctx.lineWidth = 1;
+  for (let x = 0; x < WORLD.width; x += 48) {
+    ctx.beginPath(); ctx.moveTo(x, WORLD.corridorY); ctx.lineTo(x, WORLD.corridorY + WORLD.corridorH); ctx.stroke();
+  }
+  for (let y = WORLD.corridorY; y <= WORLD.corridorY + WORLD.corridorH; y += 48) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD.width, y); ctx.stroke();
+  }
+
+  // 2. Підлога кабінетів (дерев'яний паркет) та шкільні дошки
+  for (const room of flData.rooms) {
+    ctx.fillStyle = "#c89b6e";
+    ctx.fillRect(room.x + 16, room.y + 16, room.w - 32, room.h - 32);
+
+    // Смуги паркету
+    ctx.strokeStyle = "rgba(92, 58, 28, 0.16)";
+    for (let py = room.y + 24; py < room.y + room.h - 16; py += 24) {
+      ctx.beginPath(); ctx.moveTo(room.x + 16, py); ctx.lineTo(room.x + room.w - 16, py); ctx.stroke();
+    }
+
+    // Зелена класна дошка
+    const boardW = 150;
+    const boardH = 14;
+    const boardX = room.x + (room.w - boardW) / 2;
+    const boardY = room.side === "top" ? room.y + 24 : room.y + room.h - 38;
+    ctx.fillStyle = "#255e3b";
+    ctx.fillRect(boardX, boardY, boardW, boardH);
+    ctx.strokeStyle = "#5c3a1e";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(boardX, boardY, boardW, boardH);
+
+    // Табличка з назвою предмету над входом в кабінет
+    const signY = room.side === "top" ? room.y + room.h - 4 : room.y - 24;
+    ctx.fillStyle = "#2c3444";
+    ctx.fillRect(room.x + 95, signY, 210, 26);
+    ctx.strokeStyle = "#f5b942";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(room.x + 95, signY, 210, 26);
+
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 12px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`${room.subj.code} • ${room.subj.name}`, room.x + 200, signY + 17);
+  }
+
+  // 3. Вестибюль / Хол (справа знизу на 1 поверсі або зона відпочинку на 2–3)
+  ctx.fillStyle = "#b8c4d4";
+  ctx.fillRect(1416, 660, 960, 436);
+  ctx.fillStyle = "#2c3444";
+  ctx.font = "bold 18px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(
+    currentFloor === 1 ? "ВЕСТИБЮЛЬ / ГОЛОВНИЙ ВХІД ШКОЛИ" : `ЗОНА ВІДПОЧИНКУ ${currentFloor} ПОВЕРХУ`,
+    1896,
+    870
+  );
+
+  // 4. Сходи між поверхами
+  for (const st of flData.stairs) {
+    ctx.fillStyle = "#7f8c8d";
+    ctx.fillRect(st.x, st.y, st.w, st.h);
+    ctx.strokeStyle = "#2c3e50";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(st.x, st.y, st.w, st.h);
+
+    // Сходинки
+    ctx.fillStyle = "#566573";
+    for (let sy = st.y + 14; sy < st.y + st.h - 10; sy += 18) {
+      ctx.fillRect(st.x + 8, sy, st.w - 16, 6);
+    }
+
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 12px sans-serif";
+    ctx.textAlign = "center";
+    const nextFl = currentFloor < 3 ? currentFloor + 1 : 1;
+    ctx.fillText(`СХОДИ`, st.x + st.w / 2, st.y + 72);
+    ctx.fillText(`НА ${nextFl} ПОВ.`, st.x + st.w / 2, st.y + 90);
+  }
+
+  // 5. Стіни
+  ctx.fillStyle = "#4a5568";
+  for (const w of flData.walls) {
+    ctx.fillRect(w.x, w.y, w.w, w.h);
+  }
+
+  // 6. Столи викладачів (з аркушами тестів)
+  for (const tt of flData.teacherTables) {
+    ctx.fillStyle = "#6e4222";
+    ctx.fillRect(tt.x, tt.y, tt.w, tt.h);
+    ctx.strokeStyle = "#3b2210";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(tt.x, tt.y, tt.w, tt.h);
+
+    // Стопка білих аркушів на столі
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(tt.x + 14, tt.y + 10, 22, 26);
+    ctx.fillRect(tt.x + 18, tt.y + 8, 22, 26);
+
+    ctx.fillStyle = "#ffeaa7";
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("СТІЛ ВЧИТЕЛЯ", tt.x + tt.w / 2, tt.y - 6);
+  }
+
+  // 7. Учнівські парти
+  for (const desk of flData.desks) {
+    ctx.fillStyle = desk.occupiedBy ? "#a66332" : "#b87a46";
+    ctx.fillRect(desk.x, desk.y, desk.w, desk.h);
+    ctx.strokeStyle = "#4d2f16";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(desk.x, desk.y, desk.w, desk.h);
+
+    // Стільці
+    ctx.fillStyle = "#3d4659";
+    ctx.fillRect(desk.x + 12, desk.y + desk.h, 16, 8);
+    ctx.fillRect(desk.x + 40, desk.y + desk.h, 16, 8);
+
+    // Якщо за партою хтось сидить — лежить зошит/аркуш
+    if (desk.occupiedBy) {
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(desk.x + 24, desk.y + 8, 18, 18);
+    }
+  }
+
+  // 8. Малювання ботів на поточному поверсі
+  for (const bot of bots) {
+    if (bot.floor === currentFloor) {
+      drawCharacter(bot.x, bot.y, bot.color, bot.nick, false, bot.hasTempAdmin, !!bot.sittingDesk);
+    }
+  }
+
+  // 9. Малювання гравця
+  drawCharacter(
+    player.x,
+    player.y,
+    player.color,
+    player.nick,
+    player.isAdmin,
+    player.hasTempAdmin,
+    !!player.sittingDesk
+  );
+
+  ctx.restore();
+}
+
+function drawCharacter(x, y, color, nick, isMainAdmin, hasTempAdmin, isSitting) {
+  // Тінь
+  ctx.fillStyle = "rgba(0,0,0,0.28)";
+  ctx.beginPath();
+  ctx.ellipse(x, y + 16, 13, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Тіло (шкільна форма)
+  ctx.fillStyle = color;
+  const bodyH = isSitting ? 16 : 22;
+  ctx.fillRect(x - 11, y - 6, 22, bodyH);
+  ctx.strokeStyle = "#161920";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x - 11, y - 6, 22, bodyH);
+
+  // Голова
+  ctx.fillStyle = "#f7d3ba";
+  ctx.beginPath();
+  ctx.arc(x, y - 14, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Волосся
+  ctx.fillStyle = "#2d241e";
+  ctx.beginPath();
+  ctx.arc(x, y - 17, 10, Math.PI, Math.PI * 2);
+  ctx.fill();
+
+  // Нікнейм та статус адміна над головою
+  ctx.font = "bold 12px sans-serif";
+  ctx.textAlign = "center";
+
+  if (isMainAdmin) {
+    ctx.fillStyle = "#f5b942";
+    ctx.fillText(`★ ${CONFIG.MAIN_ADMIN_TITLE} (${nick})`, x, y - 30);
+  } else if (hasTempAdmin) {
+    ctx.fillStyle = "#ff7675";
+    ctx.fillText(`[Адмін] ${nick}`, x, y - 30);
+  } else {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(nick, x, y - 30);
+  }
+}
+
+// ============================================================================
+// 13. ГОЛОВНИЙ ІГРОВИЙ ЦИКЛ ТА ЗАПУСК
+// ============================================================================
+let lastTime = performance.now();
+
+function gameLoop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (gameStarted) {
+    updatePlayer(dt);
+    updateBots(dt);
+    findNearestInteractable();
+    drawSchool();
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+function updatePlayer(dt) {
+  if (player.inTest || player.sittingDesk) return;
+
+  let dx = 0;
+  let dy = 0;
+
+  if (keys["KeyW"] || keys["ArrowUp"]) dy -= 1;
+  if (keys["KeyS"] || keys["ArrowDown"]) dy += 1;
+  if (keys["KeyA"] || keys["ArrowLeft"]) dx -= 1;
+  if (keys["KeyD"] || keys["ArrowRight"]) dx += 1;
+
+  if (Math.abs(joyVec.x) > 0.15 || Math.abs(joyVec.y) > 0.15) {
+    dx = joyVec.x;
+    dy = joyVec.y;
+  }
+
+  const len = Math.hypot(dx, dy);
+  if (len > 0) {
+    dx /= len;
+    dy /= len;
+
+    const flData = floorsData[currentFloor];
+    const nextX = player.x + dx * CONFIG.PLAYER_SPEED * dt;
+    const nextY = player.y + dy * CONFIG.PLAYER_SPEED * dt;
+
+    if (!checkWallCollision(nextX, player.y, player.w, player.h, flData.walls)) {
+      player.x = nextX;
+    }
+    if (!checkWallCollision(player.x, nextY, player.w, player.h, flData.walls)) {
+      player.y = nextY;
+    }
+
+    NetworkManager.sendPosition(player.x, player.y, currentFloor, "walk");
+  }
+}
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+// Вибір кольору на стартовому екрані
+document.querySelectorAll(".color-dot").forEach(dot => {
+  dot.onclick = () => {
+    document.querySelectorAll(".color-dot").forEach(d => d.classList.remove("active"));
+    dot.classList.add("active");
+    player.color = dot.dataset.color;
+  };
+});
+
+// Старт гри
+document.getElementById("start-btn").onclick = () => {
+  const rawNick = document.getElementById("player-nick").value.trim();
+  player.nick = rawNick || "Учень_7А";
+
+  // Перевірка головного адміна Max_xnos
+  if (player.nick === CONFIG.MAIN_ADMIN_NICK) {
+    player.isAdmin = true;
+    document.getElementById("btn-admin-panel").style.display = "inline-block";
+    document.getElementById("hud-player").innerHTML =
+      `Гравець: <b style="color:var(--gold)">${CONFIG.MAIN_ADMIN_TITLE}</b> (${player.nick})`;
+  } else {
+    player.isAdmin = false;
+    document.getElementById("hud-player").textContent = `Гравець: ${player.nick}`;
+  }
+
+  document.getElementById("start-screen").style.display = "none";
+  gameStarted = true;
+  initBots();
+  updateTouchUI();
+
+  addChatMessage("Школа", `Ласкаво просимо до школи, ${player.nick}! Підійди до будь-якого кабінету, візьми аркуш у вчителя [Enter] та сядь за парту.`, "msg-sys");
+  if (player.isAdmin) {
+    addChatMessage("Адмін-система", `Ви увійшли як головний адміністратор: ${CONFIG.MAIN_ADMIN_TITLE}. Введіть /help у чаті.`, "msg-admin");
+  }
+};
+
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
